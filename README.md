@@ -9,7 +9,7 @@ Build a language portal where students practice curated German vocabulary in stu
 - [Architecture and requirements](docs/architecture.md)
 - [Model and deployment decisions](docs/model-selection.md)
 - [Sentence constructor prompt and conversation state](prompts/sentence-constructor.md)
-- [Sample A2 German vocabulary](data/a2-sample.json)
+- [German vocabulary dataset](data/a1-b2-vocabulary.csv) with 800 entries, 200 each for A1, A2, B1, and B2
 - [Prompt iteration and evaluation plan](evals/sentence-constructor.md)
 
 ## Planned activities
