@@ -1,0 +1,40 @@
+[
+  {
+    "german": "Bus",
+    "article": "der",
+    "plural": "Busse",
+    "english": "bus",
+    "group": "transport"
+  },
+  {
+    "german": "Bahnhof",
+    "article": "der",
+    "plural": "Bahnhöfe",
+    "english": "train station",
+    "group": "transport"
+  },
+  {
+    "german": "Universität",
+    "article": "die",
+    "plural": "Universitäten",
+    "english": "university",
+    "group": "study"
+  },
+  {
+    "german": "Vorlesung",
+    "article": "die",
+    "plural": "Vorlesungen",
+    "english": "lecture",
+    "group": "study"
+  },
+  {
+    "german": "fahren",
+    "english": "to travel / drive",
+    "group": "transport"
+  },
+  {
+    "german": "lernen",
+    "english": "to learn / study",
+    "group": "study"
+  }
+]
