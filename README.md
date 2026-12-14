@@ -1,0 +1,22 @@
+# DeutschAI — German GenAI Learning Platform
+
+An independent German-language adaptation of the [ExamPro/freeCodeCamp Generative AI Bootcamp](https://www.youtube.com/watch?v=DOXJ7s1D6iE). The initial focus is CEFR A2; A1–B2 is a long-term goal.
+
+## Project vision
+Build a language portal where students practice curated German vocabulary in study sessions and teachers manage word groups. The first study activity is an AI-powered English-to-German sentence constructor.
+
+## Pre-week deliverables
+- [Architecture and requirements](docs/architecture.md)
+- [Model and deployment decisions](docs/model-selection.md)
+- [Sentence constructor prompt and conversation state](prompts/sentence-constructor.md)
+- [Sample German vocabulary](data/a2-sample.json)
+- [Prompt iteration and evaluation plan](evals/sentence-constructor.md)
+
+## Planned activities
+Sentence constructor, writing practice, text adventure immersion game, light visual novel immersion reading, visual vocabulary flashcards, and speaking practice.
+
+## Status
+Pre-week design and prompt specification only. No running backend, UI, model deployment or RAG pipeline yet. Manual model evaluations remain pending.
+
+## Next milestone
+Week 1: implement the language portal backend, vocabulary storage and study sessions. Technology choices are provisional.
