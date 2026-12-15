@@ -12,11 +12,14 @@ Build a language portal where students practice curated German vocabulary in stu
 - [German vocabulary dataset](data/a1-b2-vocabulary.csv) with 800 entries, 200 each for A1, A2, B1, and B2
 - [Prompt iteration and evaluation plan](evals/sentence-constructor.md)
 
+## Weekly Report
+- [Pre-Week Report](weekly-reports/pre-week.md)
+
 ## Planned activities
 Sentence constructor, writing practice, text adventure immersion game, light visual novel immersion reading, visual vocabulary flashcards, and speaking practice.
 
 ## Status
-Pre-week design and prompt specification only. No running backend, UI, model deployment or RAG pipeline yet. Manual model evaluations remain pending.
+Pre-week design, vocabulary, and prompt prototyping are complete. The Pre-Week Report summarizes the live ChatGPT test and remaining evaluation work. The backend, UI, model deployment, and RAG pipeline are planned.
 
 ## Next milestone
 Week 1: implement the language portal backend, vocabulary storage and study sessions. Technology choices are provisional.
