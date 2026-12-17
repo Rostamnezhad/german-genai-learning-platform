@@ -5,5 +5,8 @@
 __pycache__/
 .pytest_cache/
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
 node_modules/
 dist/

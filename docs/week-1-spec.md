@@ -15,12 +15,12 @@ DeutschAI is a prototype learning portal for a language school. It supports Germ
 ## Technical requirements
 
 - Implement the backend in **Go** and store portal data in **SQLite**.
-- Every API response has a JSON body and uses `Content-Type: application/json`. This includes validation errors, missing resources, unsupported methods, and unexpected errors.
+- The API uses JSON responses and `Content-Type: application/json`. This includes validation errors, missing resources, unsupported methods, and unexpected errors.
 - Import the [starter vocabulary CSV](../data/a1-b2-vocabulary.csv) as UTF-8. Preserve German spelling, CEFR levels, and group names.
 
 ## Database schema
 
-Use the six tables below. This draft gives each session one selected activity and group. `study_activities` stores the activity selected for a specific session. The launcher can read the app catalog from backend configuration.
+The database has six tables. Each session has one selected activity and group. `study_activities` stores the activity selected for the session, while the Go backend defines the app catalog.
 
 | Table | Columns and relationships |
 | --- | --- |
@@ -31,53 +31,9 @@ Use the six tables below. This draft gives each session one selected activity an
 | `study_activities` | `id`, `study_session_id`, `group_id`, `activity_key`. The activity links a session to a group and identifies the selected study app. |
 | `word_review_items` | `id`, `study_session_id`, `word_id`, `correct`, `created_at`. Each row records a single attempt. A learner can practise the same word more than once in a session. |
 
-### Proposed SQLite definition
+### SQLite definition
 
-```sql
-PRAGMA foreign_keys = ON;
-
-CREATE TABLE words (
-    id INTEGER PRIMARY KEY,
-    german TEXT NOT NULL,
-    english TEXT NOT NULL,
-    parts TEXT NOT NULL CHECK (
-        CASE WHEN json_valid(parts) THEN json_type(parts) = 'object' ELSE 0 END
-    )
-);
-
-CREATE TABLE groups (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE
-);
-
-CREATE TABLE words_groups (
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    group_id INTEGER NOT NULL REFERENCES groups(id),
-    PRIMARY KEY (word_id, group_id)
-);
-
-CREATE TABLE study_sessions (
-    id INTEGER PRIMARY KEY,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE TABLE study_activities (
-    id INTEGER PRIMARY KEY,
-    study_session_id INTEGER NOT NULL UNIQUE REFERENCES study_sessions(id),
-    group_id INTEGER NOT NULL REFERENCES groups(id),
-    activity_key TEXT NOT NULL
-);
-
-CREATE TABLE word_review_items (
-    id INTEGER PRIMARY KEY,
-    study_session_id INTEGER NOT NULL REFERENCES study_sessions(id),
-    word_id INTEGER NOT NULL REFERENCES words(id),
-    correct INTEGER NOT NULL CHECK (correct IN (0, 1)),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-In the Go application, enable SQLite foreign keys on every database connection. Start a session and save its activity in a single transaction. Before recording a review, verify that the word belongs to the group selected for that session.
+The server runs the [SQLite schema](../cmd/server/schema.sql) when it opens the database. Session creation saves the session and selected activity in one transaction. When recording a review, the server verifies that the word belongs to the session's group.
 
 ### Vocabulary import
 
@@ -85,12 +41,13 @@ In the Go application, enable SQLite foreign keys on every database connection. 
 - Map the CSV's `group` field to `groups.name` and create the membership in `words_groups`.
 - Process the import in a transaction. Identify repeated seed entries by German word, English meaning, CEFR level, and part of speech. Reuse those entries and group memberships on subsequent imports. Report invalid required values with the CSV row number.
 
-## Proposed API endpoints
+## API endpoints
 
-The route names and response shapes below are a draft for Week 1.
+The following routes are implemented in the local prototype.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| POST | `/api/tutor` | Send a level, an English sentence, and an optional German attempt to the local Ollama model. Return an English clue or feedback in `reply`. |
 | GET | `/api/words` | List vocabulary. Allow optional `level` and `group_id` filters. |
 | GET | `/api/words/{word_id}` | Return one word, with `parts` as a JSON object. |
 | GET | `/api/groups` | List thematic groups. |
@@ -108,6 +65,12 @@ Lists return HTTP `200` with an `items` array, including an empty array when the
 1. The learner opens the launcher and selects an available app and a vocabulary group.
 2. The portal creates a session. The chosen app uses its ID when it sends review results.
 3. If the learner answers a word incorrectly and then correctly, the API stores two attempts. The session returns `{"correct_count": 1, "incorrect_count": 1}` as its review totals.
+
+## Local Ollama
+
+The server calls `http://127.0.0.1:11434/api/chat` using the locally installed `llama3.2:3b` model by default. The [Fedora setup](../README.md#run-on-fedora) shows how to start Ollama with cloud features disabled. The API accepts `level`, `english_sentence`, and an optional `attempt`. It returns an Ollama error in JSON when the service or model is unavailable.
+
+The study page is served at `/study`. The app catalog provides launch links for available activities. Vocabulary scores come from deliberate review submissions in the study page.
 
 ## Acceptance checks
 

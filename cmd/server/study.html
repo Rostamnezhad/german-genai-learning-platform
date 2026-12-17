@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeutschAI · Study</title>
+    <style>
+        :root { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+        body { margin: 0 auto; max-width: 46rem; padding: 1.5rem; }
+        h1, h2 { line-height: 1.2; }
+        section { border-top: 1px solid GrayText; margin-top: 1.5rem; padding-top: .5rem; }
+        form { display: grid; gap: .75rem; }
+        label { display: grid; gap: .25rem; }
+        input, select, textarea, button { font: inherit; padding: .5rem; }
+        textarea { resize: vertical; }
+        button { cursor: pointer; justify-self: start; }
+        button:disabled { cursor: default; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>DeutschAI</h1>
+    <section>
+        <h2>Start a study session</h2>
+        <form id="launcher">
+            <label>Vocabulary group <select id="group" required></select></label>
+            <label>Activity <select id="activity" required></select></label>
+            <button type="submit">Start session</button>
+        </form>
+        <p id="session-status" role="status"></p>
+    </section>
+    <section>
+        <h2>Sentence constructor</h2>
+        <form id="tutor">
+            <label>German level
+                <select id="level"><option>A1</option><option>A2</option><option>B1</option><option>B2</option></select>
+            </label>
+            <label>English sentence <textarea id="sentence" rows="2" maxlength="500" required></textarea></label>
+            <label>Your German attempt (optional) <textarea id="attempt" rows="2" maxlength="500"></textarea></label>
+            <button type="submit">Ask the tutor</button>
+        </form>
+        <pre id="reply" aria-live="polite"></pre>
+    </section>
+    <section id="reviews" hidden>
+        <h2>Record a vocabulary attempt</h2>
+        <label>Word <select id="word"></select></label>
+        <p id="score" role="status"></p>
+        <div class="controls">
+            <button id="correct" type="button">Mark correct</button>
+            <button id="incorrect" type="button">Mark incorrect</button>
+        </div>
+    </section>
+</main>
+<script>
+    const $ = id => document.getElementById(id);
+    let activeSession = null;
+    let savingReview = false;
+
+    async function request(path, data) {
+        const options = data === undefined ? {} : {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(data)
+        };
+        const response = await fetch(path, options);
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error?.message || "The request failed.");
+        return result;
+    }
+
+    function updateScore(session) {
+        $("score").textContent = session.correct_count + " correct · " + session.incorrect_count + " incorrect";
+    }
+
+    async function openSession(session) {
+        const {items} = await request("/api/groups/" + session.group_id + "/words");
+        $("word").replaceChildren(...items.map(word =>
+            new Option(word.german + " — " + word.english, word.id)));
+        $("group").value = session.group_id;
+        $("activity").value = session.activity_key;
+        activeSession = session;
+        updateScore(session);
+        $("correct").disabled = items.length === 0;
+        $("incorrect").disabled = items.length === 0;
+        $("reviews").hidden = false;
+        $("session-status").textContent = "Study session " + session.id + " is open.";
+        history.replaceState(null, "", session.launch_url);
+    }
+
+    async function initialize() {
+        const [groups, activities] = await Promise.all([request("/api/groups"), request("/api/study-activities")]);
+        $("group").replaceChildren(...groups.items.map(group => new Option(group.name, group.id)));
+        $("activity").replaceChildren(...activities.items.map(activity => {
+            const option = new Option(activity.title + (activity.available ? "" : " (planned)"), activity.key);
+            option.disabled = !activity.available;
+            return option;
+        }));
+        const id = new URLSearchParams(location.search).get("session_id");
+        if (id) await openSession(await request("/api/study-sessions/" + encodeURIComponent(id)));
+    }
+
+    $("launcher").addEventListener("submit", async event => {
+        event.preventDefault();
+        event.submitter.disabled = true;
+        try {
+            await openSession(await request("/api/study-sessions", {
+                group_id: Number($("group").value), activity_key: $("activity").value
+            }));
+        } catch (error) {
+            $("session-status").textContent = error.message;
+        } finally {
+            event.submitter.disabled = false;
+        }
+    });
+
+    $("tutor").addEventListener("submit", async event => {
+        event.preventDefault();
+        event.submitter.disabled = true;
+        $("reply").textContent = "Waiting for the local model…";
+        try {
+            const result = await request("/api/tutor", {
+                level: $("level").value, english_sentence: $("sentence").value, attempt: $("attempt").value
+            });
+            $("reply").textContent = result.reply;
+        } catch (error) {
+            $("reply").textContent = error.message;
+        } finally {
+            event.submitter.disabled = false;
+        }
+    });
+
+    async function record(correct) {
+        if (!activeSession || !$("word").value || savingReview) return;
+        savingReview = true;
+        const sessionID = activeSession.id;
+        const sessionURL = "/api/study-sessions/" + sessionID;
+        try {
+            await request(sessionURL + "/words/" + $("word").value + "/review", {correct});
+            const updated = await request(sessionURL);
+            if (activeSession.id === sessionID) updateScore(updated);
+        } catch (error) {
+            $("session-status").textContent = error.message;
+        } finally {
+            savingReview = false;
+        }
+    }
+
+    $("correct").addEventListener("click", () => record(true));
+    $("incorrect").addEventListener("click", () => record(false));
+    initialize().catch(error => $("session-status").textContent = error.message);
+</script>
+</body>
+</html>
