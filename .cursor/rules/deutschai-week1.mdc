@@ -1,0 +1,16 @@
+---
+description: "DeutschAI Week 1 development rules"
+alwaysApply: true
+---
+
+# DeutschAI Week 1
+
+DeutschAI is a German learning platform for CEFR levels A1, A2, B1, and B2. Week 1 focuses on the language portal backend, vocabulary storage, word groups, and study sessions.
+
+- Before editing, read `README.md`, `docs/architecture.md`, and the files relevant to the task. Inspect the existing project structure and reuse its conventions. If the backend has yet to be set up, start with Python, FastAPI, and SQLite as proposed in `docs/model-selection.md`.
+- Work on one requested feature at a time. For multi-file changes, give a short plan first. Use clear names, typed request and response models, and straightforward code I can explain myself. Keep unrelated refactors and future features outside the current task.
+- Use `data/a1-b2-vocabulary.csv` as the vocabulary seed. Preserve all four levels, German characters, and the CSV fields. Make the import safe to rerun without creating duplicate records.
+- Validate API inputs, use parameterized SQL, and return clear HTTP errors for invalid input or missing records. Keep credentials out of source control.
+- For changes to the sentence constructor, read `prompts/sentence-constructor.md` and `evals/sentence-constructor.md`. Preserve the hints-only approach and keep the full German answer private.
+- Run the relevant tests before finishing. For new API behavior, test a successful request and a relevant error case. Report the exact commands and results, with Fedora-compatible run instructions when setup changes.
+- End with a short summary of what changed, why it changed, and how I can verify it. Ask before committing or pushing to GitHub.
